@@ -1,0 +1,22 @@
+{
+  "id": "nextjs-postgres",
+  "name": "Next.js and Postgres",
+  "description": "A Next.js App Router notes app on Postgres, with SQL migrations run before each deploy.",
+  "language": "Node.js",
+  "databases": [
+    { "name": "db", "engine": "postgres" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "railpack",
+      "port": 3000,
+      "start_command": "npm start",
+      "pre_deploy_command": "npm run migrate",
+      "health_path": "/api/health",
+      "database": "db",
+      "variables": { "NODE_ENV": "production" }
+    }
+  ]
+}

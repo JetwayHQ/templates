@@ -1,0 +1,47 @@
+# Runs the template the way Jetway does: Postgres, then the pre-deploy
+# command in a one-off container, then the web service.
+# Build the image with Railpack first (https://railpack.com):
+#   railpack build . --name templates-nextjs-postgres
+#   docker compose up
+#   open http://localhost:3000
+name: nextjs-postgres
+
+x-env: &env
+  PORT: "3000"
+  NODE_ENV: production
+  DATABASE_URL: postgres://app:app@db:5432/app
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    image: templates-nextjs-postgres
+    pull_policy: never
+    # Railpack images run commands through `bash -c`: pass the command as one string.
+    command: ["npm run migrate"]
+    environment: *env
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: templates-nextjs-postgres
+    pull_policy: never
+    command: ["npm start"]
+    environment: *env
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:
