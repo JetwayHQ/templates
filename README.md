@@ -45,7 +45,7 @@ Each template directory has a `jetway.json` at its top.
   - `database` (optional): the name of a Postgres database of this template, given to the service as `DATABASE_URL` (`postgres://...`).
   - `attach` (optional): more databases for the service. A Redis database is given as `REDIS_URL` (`redis://...`), a MySQL database as `MYSQL_URL` (`mysql://user:pass@host:3306/app`).
   - `variables` (optional): plain environment variables, name to string value.
-  - `secrets` (optional): environment variables whose values Jetway generates once, when the project is created. Each is `{ "generate": "hex" | "base64", "bytes": N, "prefix": "..." }`: `hex` gives `bytes × 2` hex characters, `base64` gives the standard base64 encoding of `bytes` random bytes, and the optional `prefix` is put in front (Laravel's `APP_KEY` is `{ "generate": "base64", "bytes": 32, "prefix": "base64:" }`).
+  - `secrets` (optional): environment variables whose values Jetway generates once, when the project is created. Each is `{ "generate": "hex" | "base64", "bytes": N, "prefix": "..." }`: `hex` gives `bytes × 2` hex characters, `base64` gives the standard base64 encoding of `bytes` random bytes, and the optional `prefix` is put in front (Laravel's `APP_KEY` is `{ "generate": "base64", "bytes": 32, "prefix": "base64:" }`). Services of one template that name the same secret share one value, so it must be described the same way in each (laravel-worker's web and worker share `APP_KEY`).
 
 Variables, secrets and database URLs exist only at runtime: builds do not see them, so an app must not need its database to build.
 
