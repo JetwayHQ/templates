@@ -1,0 +1,21 @@
+{
+  "id": "fastapi-postgres",
+  "name": "FastAPI and Postgres",
+  "description": "An async FastAPI notes API on Postgres with psycopg 3, with SQL migrations run before each deploy.",
+  "language": "Python",
+  "databases": [
+    { "name": "db", "engine": "postgres" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "railpack",
+      "port": 8000,
+      "start_command": "uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'",
+      "pre_deploy_command": "python -m app.migrate",
+      "health_path": "/health",
+      "database": "db"
+    }
+  ]
+}
