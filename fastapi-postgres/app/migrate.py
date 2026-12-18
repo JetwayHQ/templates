@@ -5,6 +5,7 @@ new release takes traffic.
 """
 
 import os
+import time
 from pathlib import Path
 
 import psycopg
@@ -12,8 +13,21 @@ import psycopg
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
 
 
+def connect() -> psycopg.Connection:
+    """A new container may not reach the database for its first moments (the network is
+    still being set up for it, or the database is restarting): try for half a minute."""
+    end = time.monotonic() + 30
+    while True:
+        try:
+            return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+        except psycopg.OperationalError:
+            if time.monotonic() > end:
+                raise
+            time.sleep(1)
+
+
 def main() -> None:
-    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+    with connect() as conn:
         # Only one deploy migrates at a time.
         conn.execute("SELECT pg_advisory_lock(727274)")
         conn.execute(

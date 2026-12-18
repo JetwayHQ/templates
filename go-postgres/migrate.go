@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"sort"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -18,7 +19,15 @@ var migrations embed.FS
 
 // migrate applies migrations/*.sql in name order, once each.
 func migrate(ctx context.Context, dsn string) error {
-	conn, err := pgx.Connect(ctx, dsn)
+	// A new container may not reach the database for its first moments (the network is still being set
+	// up for it, or the database is restarting): try for half a minute before giving up.
+	var conn *pgx.Conn
+	var err error
+	for end := time.Now().Add(30 * time.Second); ; time.Sleep(time.Second) {
+		if conn, err = pgx.Connect(ctx, dsn); err == nil || time.Now().After(end) {
+			break
+		}
+	}
 	if err != nil {
 		return err
 	}
