@@ -1,0 +1,28 @@
+# Runs the template the way Jetway does: Redis (Valkey), then the web service.
+# Build the image with Railpack first (https://railpack.com):
+#   railpack build . --name templates-express-redis
+#   docker compose up
+#   curl localhost:3000
+name: express-redis
+
+services:
+  cache:
+    image: valkey/valkey:8-alpine
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  web:
+    image: templates-express-redis
+    pull_policy: never
+    # Railpack images run commands through `bash -c`: pass the command as one string.
+    command: ["npm start"]
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      REDIS_URL: redis://cache:6379
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      cache: { condition: service_healthy }
