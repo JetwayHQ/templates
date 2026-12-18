@@ -1,0 +1,75 @@
+# Runs the template the way Jetway does: Postgres and Redis (Valkey), then the
+# pre-deploy command in a one-off container, then the web and worker services.
+# Build the image with Railpack first (https://railpack.com):
+#   railpack build . --name templates-laravel-worker
+#   docker compose up
+#   open http://localhost:8080
+name: laravel-worker
+
+x-env: &env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: base64:amV0d2F5LWxvY2FsLWRldi1vbmx5LWFwcC1rZXktMzI= # local only
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  DB_CONNECTION: pgsql
+  DATABASE_URL: postgres://app:app@db:5432/app
+  REDIS_URL: redis://cache:6379
+  QUEUE_CONNECTION: redis
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  RAILPACK_SKIP_MIGRATIONS: "true"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 15
+
+  cache:
+    image: valkey/valkey:8-alpine
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    image: templates-laravel-worker
+    pull_policy: never
+    # Railpack images run commands through `bash -c`: pass the command as one string.
+    command: ["php artisan migrate --force"]
+    environment: *env
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_healthy }
+
+  web:
+    image: templates-laravel-worker
+    pull_policy: never
+    command: ["/start-container.sh"]
+    environment:
+      <<: *env
+      PORT: "8080"
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    image: templates-laravel-worker
+    pull_policy: never
+    command: ["php artisan queue:work --sleep=3 --tries=3 --max-time=3600"]
+    environment: *env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:

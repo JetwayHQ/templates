@@ -1,0 +1,58 @@
+{
+  "id": "laravel-worker",
+  "name": "Laravel with a queue worker",
+  "description": "A Laravel web app and a queue worker sharing Postgres and Redis: the web service queues jobs, the worker runs them.",
+  "language": "PHP",
+  "databases": [
+    { "name": "db", "engine": "postgres" },
+    { "name": "cache", "engine": "redis" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "railpack",
+      "port": 8080,
+      "start_command": "/start-container.sh",
+      "pre_deploy_command": "php artisan migrate --force",
+      "health_path": "/up",
+      "database": "db",
+      "attach": ["cache"],
+      "variables": {
+        "APP_ENV": "production",
+        "APP_DEBUG": "false",
+        "LOG_CHANNEL": "stderr",
+        "LOG_LEVEL": "info",
+        "DB_CONNECTION": "pgsql",
+        "QUEUE_CONNECTION": "redis",
+        "CACHE_STORE": "redis",
+        "SESSION_DRIVER": "redis",
+        "RAILPACK_SKIP_MIGRATIONS": "true"
+      },
+      "secrets": {
+        "APP_KEY": { "generate": "base64", "bytes": 32, "prefix": "base64:" }
+      }
+    },
+    {
+      "name": "worker",
+      "kind": "worker",
+      "builder": "railpack",
+      "start_command": "php artisan queue:work --sleep=3 --tries=3 --max-time=3600",
+      "database": "db",
+      "attach": ["cache"],
+      "variables": {
+        "APP_ENV": "production",
+        "APP_DEBUG": "false",
+        "LOG_CHANNEL": "stderr",
+        "LOG_LEVEL": "info",
+        "DB_CONNECTION": "pgsql",
+        "QUEUE_CONNECTION": "redis",
+        "CACHE_STORE": "redis",
+        "SESSION_DRIVER": "redis"
+      },
+      "secrets": {
+        "APP_KEY": { "generate": "base64", "bytes": 32, "prefix": "base64:" }
+      }
+    }
+  ]
+}
