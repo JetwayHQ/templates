@@ -1,0 +1,41 @@
+# Runs the template the way Jetway does: Postgres, then the pre-deploy
+# command in a one-off container, then the web service.
+#   docker compose up --build
+#   curl localhost:8080/health
+name: go-postgres
+
+x-env: &env
+  PORT: "8080"
+  DATABASE_URL: postgres://app:app@db:5432/app
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    build: .
+    image: templates-go-postgres
+    command: ["/bin/sh", "-c", "/app/server migrate"]
+    environment: *env
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: templates-go-postgres
+    environment: *env
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:

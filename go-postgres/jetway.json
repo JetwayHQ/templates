@@ -1,0 +1,21 @@
+{
+  "id": "go-postgres",
+  "name": "Go and Postgres",
+  "description": "A JSON API on Go's net/http and pgx, built from a multi-stage Dockerfile, with embedded SQL migrations.",
+  "language": "Go",
+  "databases": [
+    { "name": "db", "engine": "postgres" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "dockerfile",
+      "dockerfile_path": "Dockerfile",
+      "port": 8080,
+      "pre_deploy_command": "/app/server migrate",
+      "health_path": "/health",
+      "database": "db"
+    }
+  ]
+}
