@@ -1,0 +1,10 @@
+# Pinned. Top-level: django, gunicorn, whitenoise, dj-database-url, psycopg[binary].
+# To upgrade: pip install -U those in a venv, then `pip freeze > requirements.txt`.
+asgiref==3.14.0
+dj-database-url==3.1.2
+Django==6.1.4
+gunicorn==27.0.1
+psycopg==3.3.10
+psycopg-binary==3.3.10
+sqlparse==0.6.1
+whitenoise==6.12.0

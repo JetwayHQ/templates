@@ -1,0 +1,24 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes</title>
+  <link rel="stylesheet" href="{% static 'notes/style.css' %}">
+</head>
+<body>
+  <h1>Notes</h1>
+  <form method="post">
+    {% csrf_token %}
+    <input name="body" placeholder="Write a note" maxlength="500" required>
+    <button type="submit">Add</button>
+  </form>
+  <ul>
+    {% for note in notes %}
+      <li>{{ note.body }} <time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"Y-m-d H:i" }}</time></li>
+    {% empty %}
+      <p>No notes yet.</p>
+    {% endfor %}
+  </ul>
+</body>
+</html>

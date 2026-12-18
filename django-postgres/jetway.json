@@ -1,0 +1,25 @@
+{
+  "id": "django-postgres",
+  "name": "Django and Postgres",
+  "description": "A Django notes app on Postgres, served by gunicorn with WhiteNoise for static files and migrations run before each deploy.",
+  "language": "Python",
+  "databases": [
+    { "name": "db", "engine": "postgres" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "railpack",
+      "port": 8000,
+      "start_command": "gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -",
+      "pre_deploy_command": "python manage.py migrate --noinput",
+      "health_path": "/health",
+      "database": "db",
+      "variables": { "ALLOWED_HOSTS": "*" },
+      "secrets": {
+        "SECRET_KEY": { "generate": "base64", "bytes": 48 }
+      }
+    }
+  ]
+}

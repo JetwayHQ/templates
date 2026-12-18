@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "steps": {
+    "build": {
+      "commands": ["SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput"]
+    }
+  },
+  "deploy": {
+    "startCommand": "gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2 --access-logfile -"
+  }
+}
