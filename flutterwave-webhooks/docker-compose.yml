@@ -1,0 +1,46 @@
+# Runs the template the way Jetway does: Postgres, then the pre-deploy
+# command in a one-off container, then the web service.
+#   docker build -t templates-flutterwave-webhooks .
+#   FLW_SECRET_KEY=FLWSECK_TEST-... FLW_SECRET_HASH=... docker compose up
+#   curl localhost:3000/health
+name: flutterwave-webhooks
+
+x-env: &env
+  PORT: "3000"
+  NODE_ENV: production
+  DATABASE_URL: postgres://app:app@db:5432/app
+  FLW_SECRET_KEY: ${FLW_SECRET_KEY:-}
+  FLW_SECRET_HASH: ${FLW_SECRET_HASH:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    image: templates-flutterwave-webhooks
+    pull_policy: never
+    command: ["npm", "run", "migrate"]
+    environment: *env
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: templates-flutterwave-webhooks
+    pull_policy: never
+    environment: *env
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:

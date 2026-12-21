@@ -1,0 +1,22 @@
+{
+  "id": "flutterwave-webhooks",
+  "name": "Flutterwave webhooks",
+  "description": "A Node.js (TypeScript) API on Postgres that starts Flutterwave payments, verifies them, and handles idempotent charge.completed webhooks.",
+  "language": "Node.js",
+  "databases": [
+    { "name": "db", "engine": "postgres" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "dockerfile",
+      "dockerfile_path": "Dockerfile",
+      "port": 3000,
+      "pre_deploy_command": "npm run migrate",
+      "health_path": "/health",
+      "database": "db",
+      "variables": { "NODE_ENV": "production", "FLW_SECRET_KEY": "", "FLW_SECRET_HASH": "" }
+    }
+  ]
+}
