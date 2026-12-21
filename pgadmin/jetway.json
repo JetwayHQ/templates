@@ -34,7 +34,8 @@
           "bytes": 16,
           "visible": true
         }
-      }
+      },
+      "pre_deploy_command": "GUNICORN_CMD_ARGS=--check-config /entrypoint.sh"
     }
   ]
 }
