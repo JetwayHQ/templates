@@ -10,6 +10,9 @@ Starter apps you can deploy on Jetway in one click. Each directory is one templa
 | [express-redis](express-redis) | Express API with a Redis hit counter and rate limit | Redis | Railpack |
 | [fastapi-postgres](fastapi-postgres) | Async FastAPI notes API with psycopg 3 | Postgres | Railpack |
 | [go-postgres](go-postgres) | Go `net/http` + pgx notes API, embedded migrations | Postgres | Dockerfile |
+| [paystack-webhooks](paystack-webhooks) | Paystack payments API: initialize, verify, signed idempotent webhooks (TypeScript) | Postgres | Dockerfile |
+| [flutterwave-webhooks](flutterwave-webhooks) | Flutterwave payments API: verif-hash check, transaction verification, idempotent webhooks (TypeScript) | Postgres | Dockerfile |
+| [fintech-api-starter](fintech-api-starter) | Double-entry ledger, idempotency keys, webhook worker, Termii SMS OTP (TypeScript) | Postgres, Redis | Dockerfile |
 
 Deploy one from its README's button, from the dashboard ("Start from a template"), or with the CLI:
 

@@ -1,0 +1,67 @@
+# Runs the template the way Jetway does: Postgres and Redis, then the pre-deploy
+# command in a one-off container, then the web service and the worker.
+#   docker build -t templates-fintech-api-starter .
+#   docker compose up
+#   curl localhost:3000/health
+name: fintech-api-starter
+
+x-env: &env
+  PORT: "3000"
+  NODE_ENV: production
+  DATABASE_URL: postgres://app:app@db:5432/app
+  REDIS_URL: redis://cache:6379
+  API_KEY: ${API_KEY:-fk_local_dev_key}
+  WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:-whsec_local_dev}
+  WEBHOOK_URL: ${WEBHOOK_URL:-}
+  TERMII_API_KEY: ${TERMII_API_KEY:-}
+  TERMII_SENDER_ID: ${TERMII_SENDER_ID:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 15
+
+  cache:
+    image: valkey/valkey:8-alpine
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      retries: 15
+
+  migrate:
+    image: templates-fintech-api-starter
+    pull_policy: never
+    command: ["npm", "run", "migrate"]
+    environment: *env
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    image: templates-fintech-api-starter
+    pull_policy: never
+    environment: *env
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      cache: { condition: service_healthy }
+
+  worker:
+    image: templates-fintech-api-starter
+    pull_policy: never
+    command: ["node", "src/worker.ts"]
+    environment: *env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:

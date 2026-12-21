@@ -1,0 +1,36 @@
+{
+  "id": "fintech-api-starter",
+  "name": "Fintech API starter",
+  "description": "A Node.js (TypeScript) money API with a double-entry ledger, idempotency keys, a webhook worker and optional Termii SMS OTP, on Postgres and Redis.",
+  "language": "Node.js",
+  "databases": [
+    { "name": "db", "engine": "postgres" },
+    { "name": "cache", "engine": "redis" }
+  ],
+  "services": [
+    {
+      "name": "web",
+      "kind": "web",
+      "builder": "dockerfile",
+      "dockerfile_path": "Dockerfile",
+      "port": 3000,
+      "pre_deploy_command": "npm run migrate",
+      "health_path": "/health",
+      "database": "db",
+      "attach": ["cache"],
+      "variables": { "NODE_ENV": "production", "TERMII_API_KEY": "", "TERMII_SENDER_ID": "" },
+      "secrets": { "API_KEY": { "generate": "hex", "bytes": 24, "prefix": "fk_" } }
+    },
+    {
+      "name": "worker",
+      "kind": "worker",
+      "builder": "dockerfile",
+      "dockerfile_path": "Dockerfile",
+      "start_command": "node src/worker.ts",
+      "health_command": "[ ! -f /tmp/worker-heartbeat ] || [ $(( $(date +%s) - $(stat -c %Y /tmp/worker-heartbeat) )) -lt 90 ]",
+      "database": "db",
+      "variables": { "NODE_ENV": "production", "WEBHOOK_URL": "" },
+      "secrets": { "WEBHOOK_SIGNING_SECRET": { "generate": "hex", "bytes": 32 } }
+    }
+  ]
+}
