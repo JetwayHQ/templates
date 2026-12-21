@@ -35,7 +35,7 @@
           "visible": true
         }
       },
-      "pre_deploy_command": "GUNICORN_CMD_ARGS=--check-config /entrypoint.sh"
+      "pre_deploy_command": "i=0; until /venv/bin/python3 -c \"import os, psycopg; psycopg.connect(host=os.environ['PGHOST'], port=os.environ['PGPORT'], user=os.environ['PGUSER'], password=os.environ['PGPASSWORD'], dbname=os.environ['PGDATABASE'], sslmode='require', connect_timeout=3).close()\" 2>/dev/null || [ $i -ge 30 ]; do i=$((i+1)); sleep 1; done; GUNICORN_CMD_ARGS=--check-config /entrypoint.sh"
     }
   ]
 }

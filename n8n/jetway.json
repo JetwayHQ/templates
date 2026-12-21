@@ -41,7 +41,8 @@
         "DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED": "false",
         "NODE_OPTIONS": "--max-old-space-size=640",
         "N8N_DIAGNOSTICS_ENABLED": "false",
-        "N8N_WEBHOOK_URL": "$(JETWAY_PUBLIC_URL)/"
+        "N8N_WEBHOOK_URL": "$(JETWAY_PUBLIC_URL)/",
+        "N8N_RUNNERS_MAX_OLD_SPACE_SIZE": "192"
       },
       "secrets": {
         "N8N_ENCRYPTION_KEY": {
