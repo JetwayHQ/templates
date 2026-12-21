@@ -5,7 +5,7 @@
   "category": "Automation",
   "website": "https://n8n.io",
   "description": "Workflow automation with hundreds of integrations, with its workflows, credentials and executions kept in Postgres.",
-  "notes": "Sign in as admin@example.com with the password in the service's variables, N8N_OWNER_PASSWORD. While N8N_INSTANCE_OWNER_MANAGED_BY_ENV is true, the owner's email, name and password come from the variables and cannot be changed in n8n: to manage them in n8n, set it to false and deploy, change your password under Settings, then delete N8N_OWNER_PASSWORD. N8N_ENCRYPTION_KEY encrypts your saved credentials: keep it, or they cannot be read again. Webhooks are served at this service's address. It starts at 512 MB; give it more under Settings if large workflows run out of memory.",
+  "notes": "Sign in as admin@example.com with the password in the service's variables, N8N_OWNER_PASSWORD. While N8N_INSTANCE_OWNER_MANAGED_BY_ENV is true, the owner's email, name and password come from the variables and cannot be changed in n8n: to manage them in n8n, set it to false and deploy, change your password under Settings, then delete N8N_OWNER_PASSWORD. N8N_ENCRYPTION_KEY encrypts your saved credentials: keep it, or they cannot be read again. Webhooks are served at this service's address. It needs the 1 GB size: on Jetway's free starter tier, add a card in Billing first.",
   "databases": [
     {
       "name": "db",
@@ -17,7 +17,7 @@
       "name": "n8n",
       "kind": "web",
       "image": "n8nio/n8n:2.50.17",
-      "size": "shared-0.5x-512mb",
+      "size": "shared-1x-1gb",
       "port": 5678,
       "health_path": "/healthz",
       "database": "db",
@@ -30,7 +30,6 @@
         "DB_POSTGRESDB_PASSWORD": "$(PGPASSWORD)",
         "N8N_PORT": "5678",
         "N8N_PROXY_HOPS": "1",
-        "WEBHOOK_URL": "$(JETWAY_PUBLIC_URL)/",
         "N8N_EDITOR_BASE_URL": "$(JETWAY_PUBLIC_URL)/",
         "GENERIC_TIMEZONE": "UTC",
         "N8N_DEFAULT_BINARY_DATA_MODE": "database",
@@ -40,8 +39,9 @@
         "N8N_INSTANCE_OWNER_LAST_NAME": "Owner",
         "DB_POSTGRESDB_SSL_ENABLED": "true",
         "DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED": "false",
-        "NODE_OPTIONS": "--max-old-space-size=384",
-        "N8N_DIAGNOSTICS_ENABLED": "false"
+        "NODE_OPTIONS": "--max-old-space-size=640",
+        "N8N_DIAGNOSTICS_ENABLED": "false",
+        "N8N_WEBHOOK_URL": "$(JETWAY_PUBLIC_URL)/"
       },
       "secrets": {
         "N8N_ENCRYPTION_KEY": {
