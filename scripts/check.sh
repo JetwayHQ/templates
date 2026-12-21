@@ -13,8 +13,11 @@ ENGINES = {"postgres", "mysql", "redis"}
 KINDS = {"web", "worker", "cron"}
 BUILDERS = {"railpack", "dockerfile"}
 RESERVED = {"PORT", "DATABASE_URL", "REDIS_URL", "MYSQL_URL"}  # set by the platform
-TOP_KEYS = {"id", "name", "description", "language", "databases", "services"}
-SERVICE_KEYS = {"name", "kind", "builder", "dockerfile_path", "port", "start_command",
+TOP_KEYS = {"id", "kind", "name", "category", "website", "notes", "description", "language", "databases", "services"}
+CATEGORIES = {"Analytics", "Automation", "Monitoring", "Developer tools", "Databases", "Productivity", "Marketing"}
+MOVING_TAGS = {"latest", "stable", "main", "master", "nightly", "edge", "beta"}
+IMAGE = re.compile(r"^[a-z0-9][a-z0-9._/:-]*[a-z0-9](:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[a-f0-9]{64})$")
+SERVICE_KEYS = {"name", "kind", "builder", "image", "size", "dockerfile_path", "port", "start_command",
                 "pre_deploy_command", "health_path", "health_command", "schedule",
                 "database", "attach", "variables", "secrets"}
 
@@ -38,7 +41,17 @@ def check(tid):
     for k in ("name", "description"):
         if not isinstance(m.get(k), str) or not m[k].strip():
             err(f"{k} must be a non-empty string")
-    if m.get("language") not in LANGUAGES:
+    app = m.get("kind") == "app"
+    if m.get("kind", "starter") not in ("starter", "app"):
+        err("kind must be starter or app")
+    if app:
+        if m.get("category") not in CATEGORIES:
+            err(f"an app's category must be one of {sorted(CATEGORIES)}")
+        if not str(m.get("website", "")).startswith("https://"):
+            err("an app needs its website, an https URL")
+        if not isinstance(m.get("notes"), str) or not m["notes"].strip() or len(m["notes"]) > 2000:
+            err("an app needs notes (what to do once it is made), at most 2000 characters")
+    elif m.get("language") not in LANGUAGES:
         err(f"language must be one of {sorted(LANGUAGES)}")
 
     dbs = {}
@@ -79,7 +92,17 @@ def check(tid):
         if kind not in KINDS:
             err(f"{where}: kind must be one of {sorted(KINDS)}")
         builder = s.get("builder")
-        if builder not in BUILDERS:
+        image = s.get("image")
+        if app:
+            if not isinstance(image, str) or not IMAGE.match(image):
+                err(f"{where}: an app's service runs an image with its version: name:version or name@sha256:digest")
+            elif "@" not in image and image.rsplit(":", 1)[1] in MOVING_TAGS:
+                err(f"{where}: image must name a version, not {image.rsplit(':', 1)[1]}")
+            if builder or "dockerfile_path" in s:
+                err(f"{where}: an app's service runs its image; builder and dockerfile_path are for starters")
+        elif image:
+            err(f"{where}: image is for apps")
+        elif builder not in BUILDERS:
             err(f"{where}: builder must be one of {sorted(BUILDERS)}")
         if builder == "dockerfile":
             p = s.get("dockerfile_path", "Dockerfile")
@@ -143,18 +166,27 @@ def check(tid):
                 err(f"{where}: secret {k!r} is not a valid, non-reserved name")
             if k in variables:
                 err(f"{where}: {k!r} is both a variable and a secret")
-            if not isinstance(spec, dict) or set(spec) - {"generate", "bytes", "prefix"}:
-                err(f"{where}: secret {k!r} takes only generate, bytes and prefix")
+            if not isinstance(spec, dict) or set(spec) - {"generate", "bytes", "prefix", "of", "visible", "show_once"}:
+                err(f"{where}: secret {k!r} takes only generate, bytes, prefix, of, visible and show_once")
                 continue
+            if spec.get("visible") and spec.get("show_once"):
+                err(f"{where}: secret {k!r}: visible or show_once, not both")
+            if spec.get("generate") == "bcrypt":
+                of = secrets.get(spec.get("of"))
+                if not isinstance(of, dict) or of.get("generate") not in ("hex", "base64") or "bytes" in spec or "prefix" in spec:
+                    err(f"{where}: secret {k!r}: a bcrypt secret is the hash of another hex or base64 secret of the service, named by of")
+                continue
+            if "of" in spec:
+                err(f"{where}: secret {k!r}: of is for bcrypt secrets")
             if spec.get("generate") not in ("hex", "base64"):
-                err(f"{where}: secret {k!r}: generate must be hex or base64")
+                err(f"{where}: secret {k!r}: generate must be hex, base64 or bcrypt")
             b = spec.get("bytes")
-            if not isinstance(b, int) or isinstance(b, bool) or not 1 <= b <= 1024:
-                err(f"{where}: secret {k!r}: bytes must be an integer from 1 to 1024")
+            if not isinstance(b, int) or isinstance(b, bool) or not 16 <= b <= 64:
+                err(f"{where}: secret {k!r}: bytes must be an integer from 16 to 64")
             if "prefix" in spec and not isinstance(spec["prefix"], str):
                 err(f"{where}: secret {k!r}: prefix must be a string")
 
-    for f in ("README.md", ".gitignore", "docker-compose.yml"):
+    for f in ("README.md",) if app else ("README.md", ".gitignore", "docker-compose.yml"):
         if not os.path.isfile(os.path.join(tid, f)):
             err(f"missing {f}")
     readme = os.path.join(tid, "README.md")

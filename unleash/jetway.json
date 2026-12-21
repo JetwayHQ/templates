@@ -1,0 +1,38 @@
+{
+  "id": "unleash",
+  "kind": "app",
+  "name": "Unleash",
+  "category": "Developer tools",
+  "website": "https://www.getunleash.io",
+  "description": "Feature flags and gradual rollouts for your apps, with its flags and users kept in Postgres.",
+  "notes": "Sign in as admin with the password in the service's variables, UNLEASH_DEFAULT_ADMIN_PASSWORD, and change it under your profile. Create API tokens for your apps under Admin settings, API access.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "unleash",
+      "kind": "web",
+      "image": "unleashorg/unleash-server:8.4.0",
+      "size": "shared-0.5x-512mb",
+      "port": 4242,
+      "health_path": "/health",
+      "database": "db",
+      "variables": {
+        "UNLEASH_URL": "$(JETWAY_PUBLIC_URL)",
+        "DATABASE_SSL": "{\"rejectUnauthorized\": false}",
+        "UNLEASH_DEFAULT_ADMIN_USERNAME": "admin"
+      },
+      "secrets": {
+        "UNLEASH_DEFAULT_ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "pgadmin",
+  "kind": "app",
+  "name": "pgAdmin",
+  "category": "Databases",
+  "website": "https://www.pgadmin.org",
+  "description": "The Postgres administration tool in your browser, with its own settings and saved servers kept in Postgres.",
+  "notes": "Sign in as admin@example.com with the password in the service's variables, PGADMIN_DEFAULT_PASSWORD. To manage a database of this project, add a server with the host, user and password on the database's Connect tab.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "pgadmin",
+      "kind": "web",
+      "image": "dpage/pgadmin4:9.20.0",
+      "size": "shared-0.5x-512mb",
+      "port": 8080,
+      "health_path": "/misc/ping",
+      "database": "db",
+      "variables": {
+        "PGADMIN_LISTEN_PORT": "8080",
+        "PGADMIN_DEFAULT_EMAIL": "admin@example.com",
+        "PGADMIN_CONFIG_CONFIG_DATABASE_URI": "'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=require'",
+        "PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED": "False",
+        "PGADMIN_DISABLE_POSTFIX": "true"
+      },
+      "secrets": {
+        "PGADMIN_DEFAULT_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

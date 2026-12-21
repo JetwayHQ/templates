@@ -1,0 +1,45 @@
+{
+  "id": "listmonk",
+  "kind": "app",
+  "name": "listmonk",
+  "category": "Marketing",
+  "website": "https://listmonk.app",
+  "description": "Newsletters and mailing lists with subscriber management and templates, kept in Postgres.",
+  "notes": "Sign in as admin with the password in the service's variables, LISTMONK_ADMIN_PASSWORD. Then, under Settings, set the Root URL to this service's address and add your SMTP server: listmonk sends nothing without one.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "listmonk",
+      "kind": "web",
+      "image": "listmonk/listmonk:v6.2.0",
+      "size": "shared-0.5x-256mb",
+      "port": 9000,
+      "health_path": "/health",
+      "pre_deploy_command": "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config ''",
+      "start_command": "./listmonk --config ''",
+      "database": "db",
+      "variables": {
+        "LISTMONK_app__address": "0.0.0.0:9000",
+        "LISTMONK_db__host": "$(PGHOST)",
+        "LISTMONK_db__port": "$(PGPORT)",
+        "LISTMONK_db__database": "$(PGDATABASE)",
+        "LISTMONK_db__user": "$(PGUSER)",
+        "LISTMONK_db__password": "$(PGPASSWORD)",
+        "LISTMONK_db__ssl_mode": "require",
+        "LISTMONK_ADMIN_USER": "admin"
+      },
+      "secrets": {
+        "LISTMONK_ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

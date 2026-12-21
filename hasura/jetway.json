@@ -1,0 +1,40 @@
+{
+  "id": "hasura",
+  "kind": "app",
+  "name": "Hasura GraphQL Engine",
+  "category": "Developer tools",
+  "website": "https://hasura.io",
+  "description": "Instant GraphQL and REST APIs on Postgres, with permissions, events and its console.",
+  "notes": "Your admin secret, HASURA_GRAPHQL_ADMIN_SECRET, is shown once, when the project is created: keep it in your password manager. Open the console at this service's address and sign in with it. Your apps send it, or a JWT, in the x-hasura-admin-secret header; keep it out of browsers. To change it, set the secret to a new value and deploy.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "hasura",
+      "kind": "web",
+      "image": "hasura/graphql-engine:v2.50.11",
+      "size": "shared-0.5x-512mb",
+      "port": 8080,
+      "health_path": "/healthz",
+      "database": "db",
+      "variables": {
+        "HASURA_GRAPHQL_DATABASE_URL": "postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)",
+        "HASURA_GRAPHQL_METADATA_DATABASE_URL": "postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)",
+        "HASURA_GRAPHQL_SERVER_PORT": "8080",
+        "HASURA_GRAPHQL_ENABLE_CONSOLE": "true",
+        "HASURA_GRAPHQL_ENABLE_TELEMETRY": "false"
+      },
+      "secrets": {
+        "HASURA_GRAPHQL_ADMIN_SECRET": {
+          "generate": "hex",
+          "bytes": 24,
+          "show_once": true
+        }
+      }
+    }
+  ]
+}

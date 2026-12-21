@@ -1,0 +1,49 @@
+{
+  "id": "grafana",
+  "kind": "app",
+  "name": "Grafana",
+  "category": "Monitoring",
+  "website": "https://grafana.com/oss/grafana/",
+  "description": "Dashboards and alerts on metrics, logs and SQL, with its dashboards, users and alert rules kept in Postgres.",
+  "notes": "Sign in as admin with the password in the service's variables, GF_SECURITY_ADMIN_PASSWORD, and change it under your profile. Plugins installed from the web page are lost when the service restarts: list them in GF_PLUGINS_PREINSTALL instead (comma-separated plugin IDs).",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "grafana",
+      "kind": "web",
+      "image": "grafana/grafana:13.3.3",
+      "size": "shared-0.5x-512mb",
+      "port": 3000,
+      "health_path": "/api/health",
+      "database": "db",
+      "variables": {
+        "GF_DATABASE_TYPE": "postgres",
+        "GF_DATABASE_HOST": "$(PGHOST):$(PGPORT)",
+        "GF_DATABASE_NAME": "$(PGDATABASE)",
+        "GF_DATABASE_USER": "$(PGUSER)",
+        "GF_DATABASE_PASSWORD": "$(PGPASSWORD)",
+        "GF_DATABASE_SSL_MODE": "require",
+        "GF_SERVER_HTTP_PORT": "3000",
+        "GF_SERVER_ROOT_URL": "$(JETWAY_PUBLIC_URL)",
+        "GF_SECURITY_ADMIN_USER": "admin",
+        "GF_ANALYTICS_REPORTING_ENABLED": "false"
+      },
+      "secrets": {
+        "GF_SECURITY_ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        },
+        "GF_SECURITY_SECRET_KEY": {
+          "generate": "hex",
+          "bytes": 32
+        }
+      }
+    }
+  ]
+}

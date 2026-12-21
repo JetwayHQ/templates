@@ -1,0 +1,40 @@
+{
+  "id": "miniflux",
+  "kind": "app",
+  "name": "Miniflux",
+  "category": "Productivity",
+  "website": "https://miniflux.app",
+  "description": "A fast, minimalist feed reader, with your feeds and entries kept in Postgres.",
+  "notes": "Sign in as admin with the password in the service's variables, ADMIN_PASSWORD, and change it under Settings.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "miniflux",
+      "kind": "web",
+      "image": "miniflux/miniflux:2.3.6",
+      "size": "shared-0.5x-256mb",
+      "port": 8080,
+      "health_path": "/healthcheck",
+      "database": "db",
+      "variables": {
+        "LISTEN_ADDR": "0.0.0.0:8080",
+        "BASE_URL": "$(JETWAY_PUBLIC_URL)",
+        "RUN_MIGRATIONS": "1",
+        "CREATE_ADMIN": "1",
+        "ADMIN_USERNAME": "admin"
+      },
+      "secrets": {
+        "ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

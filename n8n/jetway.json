@@ -1,0 +1,59 @@
+{
+  "id": "n8n",
+  "kind": "app",
+  "name": "n8n",
+  "category": "Automation",
+  "website": "https://n8n.io",
+  "description": "Workflow automation with hundreds of integrations, with its workflows, credentials and executions kept in Postgres.",
+  "notes": "Sign in as admin@example.com with the password in the service's variables, N8N_OWNER_PASSWORD. The owner is managed by the service's variables: to change the email, name or password, change N8N_INSTANCE_OWNER_EMAIL and the others there, or set N8N_INSTANCE_OWNER_MANAGED_BY_ENV to false to manage it in n8n. N8N_ENCRYPTION_KEY encrypts your saved credentials: keep it, or they cannot be read again. Webhooks are served at this service's address.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "n8n",
+      "kind": "web",
+      "image": "n8nio/n8n:2.50.17",
+      "size": "shared-1x-1gb",
+      "port": 5678,
+      "health_path": "/healthz",
+      "database": "db",
+      "variables": {
+        "DB_TYPE": "postgresdb",
+        "DB_POSTGRESDB_HOST": "$(PGHOST)",
+        "DB_POSTGRESDB_PORT": "$(PGPORT)",
+        "DB_POSTGRESDB_DATABASE": "$(PGDATABASE)",
+        "DB_POSTGRESDB_USER": "$(PGUSER)",
+        "DB_POSTGRESDB_PASSWORD": "$(PGPASSWORD)",
+        "N8N_PORT": "5678",
+        "N8N_PROXY_HOPS": "1",
+        "WEBHOOK_URL": "$(JETWAY_PUBLIC_URL)/",
+        "N8N_EDITOR_BASE_URL": "$(JETWAY_PUBLIC_URL)/",
+        "GENERIC_TIMEZONE": "UTC",
+        "N8N_DEFAULT_BINARY_DATA_MODE": "database",
+        "N8N_INSTANCE_OWNER_MANAGED_BY_ENV": "true",
+        "N8N_INSTANCE_OWNER_EMAIL": "admin@example.com",
+        "N8N_INSTANCE_OWNER_FIRST_NAME": "Admin",
+        "N8N_INSTANCE_OWNER_LAST_NAME": "Owner"
+      },
+      "secrets": {
+        "N8N_ENCRYPTION_KEY": {
+          "generate": "hex",
+          "bytes": 32
+        },
+        "N8N_OWNER_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        },
+        "N8N_INSTANCE_OWNER_PASSWORD_HASH": {
+          "generate": "bcrypt",
+          "of": "N8N_OWNER_PASSWORD"
+        }
+      }
+    }
+  ]
+}
