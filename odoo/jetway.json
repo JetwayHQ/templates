@@ -1,0 +1,44 @@
+{
+  "id": "odoo",
+  "kind": "app",
+  "name": "Odoo",
+  "category": "Business",
+  "website": "https://www.odoo.com",
+  "description": "Business apps in one place: invoicing, accounting, inventory, sales, CRM, purchases, point of sale and HR. The free Community edition.",
+  "notes": "Sign in with the admin email you gave and the password in the service's variables, ODOO_ADMIN_PASSWORD, then change it under your profile and delete that variable. Install the apps you need from the Apps menu. Everything, uploaded files included, is kept in the Postgres database, which is backed up. Odoo Enterprise apps and Odoo's own hosting are not part of the Community edition.",
+  "inputs": [
+    {
+      "name": "ADMIN_EMAIL",
+      "label": "Admin email",
+      "help": "You sign in to Odoo with it.",
+      "type": "email",
+      "required": true
+    }
+  ],
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "odoo",
+      "kind": "web",
+      "image": "odoo:19.0-20261215",
+      "size": "shared-1x-1gb",
+      "port": 8069,
+      "health_path": "/web/health",
+      "database": "db",
+      "pre_deploy_command": "odoo -d \"$PGDATABASE\" --db_sslmode=require --no-http --stop-after-init --without-demo=all -i base && printf '%s\\n' \"u = env['res.users'].browse(2)\" \"if u.login == 'admin':\" \"    import os\" \"    u.write({'login': os.environ['ADMIN_EMAIL'], 'email': os.environ['ADMIN_EMAIL'], 'password': os.environ['ODOO_ADMIN_PASSWORD']})\" \"    env['ir.config_parameter'].set_param('ir_attachment.location', 'db')\" \"    env['ir.config_parameter'].set_param('web.base.url', os.environ['JETWAY_PUBLIC_URL'])\" \"    env['ir.attachment'].force_storage()\" \"    env.cr.commit()\" | odoo shell -d \"$PGDATABASE\" --db_sslmode=require --no-http",
+      "start_command": "exec odoo -d \"$PGDATABASE\" --db-filter=\"^$PGDATABASE\\$\" --no-database-list --db_sslmode=require --proxy-mode --http-port=\"$PORT\" --workers=0 --limit-memory-hard=0",
+      "secrets": {
+        "ODOO_ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        }
+      }
+    }
+  ]
+}

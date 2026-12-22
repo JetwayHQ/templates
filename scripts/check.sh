@@ -13,13 +13,15 @@ ENGINES = {"postgres", "mysql", "redis"}
 KINDS = {"web", "worker", "cron"}
 BUILDERS = {"railpack", "dockerfile"}
 RESERVED = {"PORT", "DATABASE_URL", "REDIS_URL", "MYSQL_URL"}  # set by the platform
-TOP_KEYS = {"id", "kind", "name", "category", "website", "notes", "description", "language", "databases", "services"}
-CATEGORIES = {"Analytics", "Automation", "Monitoring", "Developer tools", "Databases", "Productivity", "Marketing"}
+TOP_KEYS = {"id", "kind", "name", "category", "website", "notes", "description", "language", "databases", "services",
+            "retired", "inputs"}
+CATEGORIES = {"Analytics", "Automation", "Monitoring", "Developer tools", "Databases", "Productivity", "Marketing", "Business"}
 MOVING_TAGS = {"latest", "stable", "main", "master", "nightly", "edge", "beta"}
 IMAGE = re.compile(r"^[a-z0-9][a-z0-9._/:-]*[a-z0-9](:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|@sha256:[a-f0-9]{64})$")
 SERVICE_KEYS = {"name", "kind", "builder", "image", "size", "dockerfile_path", "port", "start_command",
                 "pre_deploy_command", "health_path", "health_command", "schedule",
-                "database", "attach", "variables", "secrets"}
+                "database", "attach", "variables", "secrets", "always_on", "setup_lock"}
+INPUT_KEYS = {"name", "label", "help", "type", "default", "required", "secret", "services"}
 
 def check(tid):
     errs = []
@@ -53,6 +55,18 @@ def check(tid):
             err("an app needs notes (what to do once it is made), at most 2000 characters")
     elif m.get("language") not in LANGUAGES:
         err(f"language must be one of {sorted(LANGUAGES)}")
+
+    retired = m.get("retired", False)
+    if not isinstance(retired, bool):
+        err("retired must be true or false")
+    if app and not retired:
+        logo = os.path.join(tid, "logo.svg")
+        if not os.path.isfile(logo):
+            err("an app needs logo.svg")
+        elif os.path.getsize(logo) > 48 << 10:
+            err("logo.svg is at most 48 KiB")
+        elif b"<script" in open(logo, "rb").read().lower():
+            err("logo.svg must not have a script")
 
     dbs = {}
     for i, d in enumerate(m.get("databases", [])):
@@ -126,6 +140,10 @@ def check(tid):
             for k in ("port", "health_path"):
                 if k in s:
                     err(f"{where}: {k} is only for web services")
+        if "always_on" in s and (s["always_on"] is not True or kind != "web"):
+            err(f"{where}: always_on is true or left out, and only for web services")
+        if "setup_lock" in s and (s["setup_lock"] is not True or kind != "web"):
+            err(f"{where}: setup_lock is true or left out, and only for web services")
         if s.get("health_command") and kind != "worker":
             err(f"{where}: health_command is only for workers")
         if kind == "cron":
@@ -186,12 +204,42 @@ def check(tid):
             if "prefix" in spec and not isinstance(spec["prefix"], str):
                 err(f"{where}: secret {k!r}: prefix must be a string")
 
+    names = {s.get("name") for s in services if isinstance(s, dict)}
+    asked = set()
+    for i, q in enumerate(m.get("inputs", [])):
+        where = f"inputs[{i}]"
+        if not isinstance(q, dict) or set(q) - INPUT_KEYS:
+            err(f"{where}: takes only {sorted(INPUT_KEYS)}")
+            continue
+        n = q.get("name", "")
+        if not isinstance(n, str) or not ENV_NAME.match(n) or n in RESERVED or n in asked:
+            err(f"{where}: name must be a unique, non-reserved variable name")
+        asked.add(n)
+        if not isinstance(q.get("label"), str) or not 0 < len(q["label"]) <= 80:
+            err(f"{where}: a label of at most 80 characters")
+        if len(q.get("help", "")) > 300:
+            err(f"{where}: help is at most 300 characters")
+        if q.get("type", "text") not in ("text", "email", "url"):
+            err(f"{where}: type must be text, email or url")
+        if q.get("default") and (q.get("required") or q.get("secret")):
+            err(f"{where}: a required or secret input has no default")
+        targets = q.get("services") or sorted(names)
+        for t in targets:
+            if t not in names:
+                err(f"{where}: {t!r} is not a service of the template")
+        for s in services:
+            if isinstance(s, dict) and s.get("name") in targets and (n in s.get("variables", {}) or n in s.get("secrets", {})):
+                err(f"{where}: service {s.get('name')!r} sets {n} already")
+
     for f in ("README.md",) if app else ("README.md", ".gitignore", "docker-compose.yml"):
         if not os.path.isfile(os.path.join(tid, f)):
             err(f"missing {f}")
     readme = os.path.join(tid, "README.md")
-    if os.path.isfile(readme) and f"https://app.jetway.cloud/new/?template={tid}" not in open(readme).read():
+    button = os.path.isfile(readme) and f"https://app.jetway.cloud/new/?template={tid}" in open(readme).read()
+    if not retired and not button:
         err("README.md has no deploy button for this template")
+    if retired and button:
+        err("a retired template's README has no deploy button: it is no longer offered")
     return errs
 
 templates = sorted(d for d in os.listdir(".") if os.path.isfile(os.path.join(d, "jetway.json")))

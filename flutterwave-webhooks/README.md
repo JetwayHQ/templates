@@ -1,6 +1,6 @@
 # Flutterwave webhooks
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=flutterwave-webhooks)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 A Node.js (TypeScript) API on Postgres for taking Flutterwave payments: it starts a hosted payment, verifies it with Flutterwave, and receives webhooks safely. The webhook handler checks the `verif-hash` header, never trusts the body (it asks Flutterwave for the transaction and checks reference, amount and currency), and records each event so a retry does nothing.
 

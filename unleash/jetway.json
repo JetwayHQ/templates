@@ -1,5 +1,6 @@
 {
   "id": "unleash",
+  "retired": true,
   "kind": "app",
   "name": "Unleash",
   "category": "Developer tools",

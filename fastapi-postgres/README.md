@@ -1,6 +1,6 @@
 # FastAPI and Postgres
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=fastapi-postgres)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 An async FastAPI notes API on Postgres with psycopg 3 and a connection pool. SQL migrations in `migrations/` run before each deploy.
 

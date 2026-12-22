@@ -1,6 +1,6 @@
 # Hasura GraphQL Engine
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=hasura)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 Instant GraphQL and REST APIs on Postgres, with permissions, events and its console.
 
@@ -21,7 +21,7 @@ The image's version is pinned. To update, read the app's release notes, then cha
 
 ## Run locally
 
-With Docker, the way Jetway runs it (Postgres with TLS, the same variables, the pre-deploy command, then the app):
+With Docker, the way Jetway runs it (its databases, the same variables, the pre-deploy command, then the app):
 
 ```sh
 scripts/run-app.py hasura --keep

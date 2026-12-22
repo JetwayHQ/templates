@@ -1,6 +1,6 @@
 # Fintech API starter
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=fintech-api-starter)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 The parts a Nigerian fintech backend needs before its first customer, in one small Node.js (TypeScript) app: a **double-entry ledger** in Postgres, **idempotency keys** on every money route, a **worker** that delivers signed webhooks from an outbox, **SMS OTP through Termii**, and structured JSON logs. Amounts are integers in kobo, never floats.
 

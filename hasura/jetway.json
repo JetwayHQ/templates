@@ -1,5 +1,6 @@
 {
   "id": "hasura",
+  "retired": true,
   "kind": "app",
   "name": "Hasura GraphQL Engine",
   "category": "Developer tools",

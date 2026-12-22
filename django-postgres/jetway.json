@@ -1,5 +1,6 @@
 {
   "id": "django-postgres",
+  "retired": true,
   "name": "Django and Postgres",
   "description": "A Django notes app on Postgres, served by gunicorn with WhiteNoise for static files and migrations run before each deploy.",
   "language": "Python",

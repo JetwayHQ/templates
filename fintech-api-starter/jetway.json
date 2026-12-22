@@ -1,5 +1,6 @@
 {
   "id": "fintech-api-starter",
+  "retired": true,
   "name": "Fintech API starter",
   "description": "A Node.js (TypeScript) money API with a double-entry ledger, idempotency keys, a webhook worker and optional Termii SMS OTP, on Postgres and Redis.",
   "language": "Node.js",

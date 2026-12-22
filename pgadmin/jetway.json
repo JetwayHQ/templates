@@ -1,5 +1,6 @@
 {
   "id": "pgadmin",
+  "retired": true,
   "kind": "app",
   "name": "pgAdmin",
   "category": "Databases",

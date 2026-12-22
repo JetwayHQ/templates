@@ -1,5 +1,6 @@
 {
   "id": "paystack-webhooks",
+  "retired": true,
   "name": "Paystack webhooks",
   "description": "A Node.js (TypeScript) API on Postgres that starts Paystack payments, verifies them, and handles signed, idempotent charge.success webhooks.",
   "language": "Node.js",

@@ -1,6 +1,6 @@
 # Laravel with a queue worker
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=laravel-worker)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 A Laravel app in two services built from the same code: `web` serves the pages and queues jobs, `worker` runs `php artisan queue:work` and processes them. Jobs go through Redis; tasks are stored in Postgres; the cache and sessions live in Redis.
 

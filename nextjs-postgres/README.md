@@ -1,6 +1,6 @@
 # Next.js and Postgres
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=nextjs-postgres)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 A Next.js (App Router) notes app on Postgres. The page lists notes and adds new ones with a server action; SQL migrations in `migrations/` run before each deploy.
 

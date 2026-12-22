@@ -1,5 +1,6 @@
 {
   "id": "go-postgres",
+  "retired": true,
   "name": "Go and Postgres",
   "description": "A JSON API on Go's net/http and pgx, built from a multi-stage Dockerfile, with embedded SQL migrations.",
   "language": "Go",

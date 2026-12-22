@@ -1,50 +1,30 @@
 # Jetway templates
 
-Projects you can create on Jetway in one click. Each directory is one template, described by a `jetway.json` manifest. There are two kinds:
-
-- **Apps**: ready-made open-source software, run from its published image at a pinned version, with its data in a Jetway database.
-- **Starters**: a small, production-shaped app of ours to begin your own from, built from this repository.
+Apps you can deploy on Jetway in one click. Each directory is one template, described by a `jetway.json` manifest.
 
 ## Apps
 
-| App | What it is | Category | Image |
-| --- | --- | --- | --- |
-| [n8n](n8n) | Workflow automation | Automation | `n8nio/n8n` |
-| [grafana](grafana) | Dashboards and alerts | Monitoring | `grafana/grafana` |
-| [hasura](hasura) | Instant GraphQL on Postgres | Developer tools | `hasura/graphql-engine` |
-| [unleash](unleash) | Feature flags | Developer tools | `unleashorg/unleash-server` |
-| [pgadmin](pgadmin) | Postgres administration | Databases | `dpage/pgadmin4` |
-| [miniflux](miniflux) | Feed reader | Productivity | `miniflux/miniflux` |
-| [listmonk](listmonk) | Newsletters and mailing lists | Marketing | `listmonk/listmonk` |
+| App | What it is | Category | Plan | Image |
+| --- | --- | --- | --- | --- |
+| [odoo](odoo) | Invoicing, accounting, inventory, sales, CRM, point of sale (Community edition) | Business | Hobby | `odoo` |
+| [umami](umami) | Website analytics without cookies | Analytics | Starter | `ghcr.io/umami-software/umami` |
+| [metabase](metabase) | Charts and dashboards on your databases | Analytics | Pro (2 GB) | `metabase/metabase` |
+| [uptime-kuma](uptime-kuma) | Uptime monitoring and status pages | Monitoring | Starter | `louislam/uptime-kuma` |
 
-Every app keeps all of its data in its Postgres database, which Jetway backs up; nothing is kept on the service's own disk. Each app starts with its admin account already made, with a generated password, so nobody else can claim it first. The app's README and the notes shown after creating it say where that password is.
+An app is listed only when it is usable for real, not just running:
 
-Run one locally, the way Jetway runs it, with `scripts/run-app.py <app> --keep`. It checks that the app starts and keeps its tables in Postgres.
+- **Its data survives.** It is kept in a Jetway database, which is backed up. Nothing an app needs is kept on the service's own files, which are lost on a restart. Apps that need a disk wait until service disks are backed up.
+- **No one else can claim it.** Its admin account is made when it is created (Odoo), or its address sits behind a setup lock, HTTP basic auth with a password shown once, until its owner has finished the app's own setup (Uptime Kuma, Metabase, Umami).
+- **It keeps working when no one is looking.** An app whose work is not answering requests, such as a monitor, never sleeps (`always_on`).
+- **It says what it needs.** The catalogue shows the smallest plan whose sizes fit it, before anyone clicks.
 
-## Starters
+Run one locally, the way Jetway runs it, with `scripts/run-app.py <app> --keep`, and answer its questions with `NAME=value`. It starts its databases (Postgres with TLS, MySQL 8.4), runs the pre-deploy command, and checks that the app answers and keeps its tables in the database.
 
-| Template | What it is | Databases | Builder |
-| --- | --- | --- | --- |
-| [nextjs-postgres](nextjs-postgres) | Next.js (App Router) notes app, SQL migrations before each deploy | Postgres | Railpack |
-| [django-postgres](django-postgres) | Django + gunicorn + WhiteNoise notes app with the admin | Postgres | Railpack |
-| [laravel-worker](laravel-worker) | Laravel web service and queue worker | Postgres, Redis | Railpack |
-| [express-redis](express-redis) | Express API with a Redis hit counter and rate limit | Redis | Railpack |
-| [fastapi-postgres](fastapi-postgres) | Async FastAPI notes API with psycopg 3 | Postgres | Railpack |
-| [go-postgres](go-postgres) | Go `net/http` + pgx notes API, embedded migrations | Postgres | Dockerfile |
-| [paystack-webhooks](paystack-webhooks) | Paystack payments API: initialize, verify, signed idempotent webhooks (TypeScript) | Postgres | Dockerfile |
-| [flutterwave-webhooks](flutterwave-webhooks) | Flutterwave payments API: verif-hash check, transaction verification, idempotent webhooks (TypeScript) | Postgres | Dockerfile |
-| [fintech-api-starter](fintech-api-starter) | Double-entry ledger, idempotency keys, webhook worker, Termii SMS OTP (TypeScript) | Postgres, Redis | Dockerfile |
+To deploy your own code instead, create a project from your GitHub repository: Jetway detects Next.js, Django, Laravel, FastAPI, Go and more, and builds it.
 
-Deploy one from its README's button, from the dashboard ("Start from a template"), or with the CLI:
+## Retired templates
 
-```sh
-jetway templates                                  # list them
-jetway create my-app --template nextjs-postgres   # create a project from one
-```
-
-Jetway builds a template's services from this repository (`main` branch) with the template's directory as the root directory. Template services do not deploy on push: the repository is ours, not yours. To make one your own, copy its directory into your repository and deploy that.
-
-Every template also runs locally with `docker compose up`, the same way Jetway runs it: databases first, then the pre-deploy command in a one-off container, then the services, with the same environment variables. See each README.
+Earlier apps (n8n, Grafana, Hasura, Unleash, pgAdmin, Miniflux, listmonk) and the code starters (Next.js, Django, Laravel, Express, FastAPI, Go, Paystack, Flutterwave and the fintech API) are retired: `"retired": true` in their manifest. They are no longer offered, and stay in this repository so that services already made from them keep building from their directory.
 
 ## The manifest: `jetway.json`
 
@@ -52,12 +32,15 @@ Each template directory has a `jetway.json` at its top.
 
 - `id`: the template's identifier, equal to its directory name; lowercase letters, digits and hyphens.
 - `kind` (optional): `starter` (the default) or `app`.
+- `retired` (optional): `true` takes the template out of the catalogue, while its directory stays for the services already made from it.
 - `name`: the name shown in the catalogue.
 - `description`: one plain sentence.
 - `language`: starters only; one of `Node.js`, `Python`, `Go`, `PHP`, `Ruby`.
-- `category`: apps only; one of `Analytics`, `Automation`, `Monitoring`, `Developer tools`, `Databases`, `Productivity`, `Marketing`.
+- `category`: apps only; one of `Analytics`, `Automation`, `Monitoring`, `Developer tools`, `Databases`, `Productivity`, `Marketing`, `Business`.
 - `website`: apps only; the app's own site, an https URL.
 - `notes`: apps only; what to do once it is created (how to sign in, what to set), at most 2000 characters. Shown after the project is created.
+- `logo.svg` (a file next to `jetway.json`, apps only): the app's logo, at most 48 KiB, no scripts. The catalogue shows it as an image.
+- `inputs` (optional): questions asked when the project is created. Each answer becomes the variable `name` of the template's services (of those in `services`, when given). Each has `name` (a variable name), `label`, and optionally `help`, `type` (`text`, `email` or `url`), `required`, `default` (not with `required` or `secret`), `secret` (kept as a secret, not a plain variable) and `services`. Answers are one line of at most 500 characters.
 - `databases`: the databases the template creates. Each has a `name` (a DNS label) and an `engine`: `postgres`, `mysql` or `redis`.
 - `services`: the services the template creates. Each service has:
   - `name`: a DNS label (lowercase letters, digits, hyphens), at most 30 characters.
@@ -74,6 +57,8 @@ Each template directory has a `jetway.json` at its top.
   - `schedule`: cron services only; a cron expression in UTC.
   - `database` (optional): the name of a Postgres database of this template, given to the service as `DATABASE_URL` (`postgres://...`).
   - `attach` (optional): more databases for the service. A Redis database is given as `REDIS_URL` (`redis://...`), a MySQL database as `MYSQL_URL` (`mysql://user:pass@host:3306/app`).
+  - `always_on` (optional, web services): `true` keeps it from sleeping when idle, for an app whose work is not answering requests (a monitor). A team without a card otherwise has its web services sleep.
+  - `setup_lock` (optional, web services): `true` starts it behind a setup lock: its addresses ask for a user and a password, shown once when the project is created, until the owner removes the lock. For an app whose first visitor becomes its admin.
   - `variables` (optional): plain environment variables, name to string value.
   - `secrets` (optional): environment variables whose values Jetway generates once, when the project is created. Each is `{ "generate": "hex" | "base64", "bytes": N, "prefix": "..." }`: `hex` gives `bytes × 2` hex characters, `base64` gives the standard base64 encoding of `bytes` random bytes, and the optional `prefix` is put in front (Laravel's `APP_KEY` is `{ "generate": "base64", "bytes": 32, "prefix": "base64:" }`). Services of one template that name the same secret share one value, so it must be described the same way in each (laravel-worker's web and worker share `APP_KEY`).
 

@@ -1,6 +1,6 @@
 # Paystack webhooks
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=paystack-webhooks)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 A Node.js (TypeScript) API on Postgres for taking Paystack payments: it starts a transaction, verifies it, and receives Paystack's webhooks safely. The webhook handler checks the `x-paystack-signature` HMAC-SHA512, records every event id so a retry does nothing, and applies `charge.success` in one database transaction.
 

@@ -1,6 +1,6 @@
 # Express and Redis
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=express-redis)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 An Express API backed by Redis: a page-view counter shared by every instance, and an endpoint rate-limited to 10 requests a minute per client IP.
 

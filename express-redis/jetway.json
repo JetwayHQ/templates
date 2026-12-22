@@ -1,5 +1,6 @@
 {
   "id": "express-redis",
+  "retired": true,
   "name": "Express and Redis",
   "description": "An Express API with a Redis hit counter and a per-IP rate-limited endpoint.",
   "language": "Node.js",

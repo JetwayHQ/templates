@@ -5,13 +5,15 @@
     scripts/run-app.py metabase --keep     # leave it running: http://localhost:8800
 
 What it does, as Jetway does:
-  - a Postgres 17 with TLS on for each postgres database of the template (Jetway's need no client certificate);
+  - a Postgres 17 with TLS on for each postgres database of the template (Jetway's need no client certificate),
+    and a MySQL 8.4 (Percona Server, as Jetway runs) for each mysql one;
+  - the answers to the template's inputs: --set NAME=value, else a stand-in for a required one, else its default;
   - the variables a service is given: PORT, DATABASE_URL, PGHOST, PGPORT, PGUSER, PGPASSWORD and
     PGDATABASE, JETWAY_PUBLIC_URL, then the template's variables in name order, with $(NAME) replaced by
     the value of a variable above it (as Kubernetes does), and the generated secrets;
   - the pre-deploy command in a container of its own, then the service, both with /bin/sh -c;
   - the memory and CPU of the service's size.
-Only app templates (an image per service) and Postgres databases are run. Needs Docker.
+Only app templates (an image per service) and Postgres and MySQL databases are run. Needs Docker.
 """
 import json, os, re, secrets, socket, subprocess, sys, time, urllib.request
 
@@ -53,6 +55,7 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     tid, keep = sys.argv[1], "--keep" in sys.argv
+    given = dict(a.split("=", 1) for a in sys.argv[2:] if "=" in a and not a.startswith("--"))
     os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     with open(os.path.join(tid, "jetway.json")) as f:
         m = json.load(f)
@@ -74,25 +77,41 @@ def main():
     try:
         dbs = {}
         for d in m.get("databases", []):
-            if d["engine"] != "postgres":
-                sys.exit(f"database {d['name']}: only postgres is run here")
             name, pw = f"jt-{tid}-{d['name']}", secrets.token_hex(16)
+            if d["engine"] == "mysql":
+                made.append(name)
+                sh("docker", "run", "-d", "--name", name, "--network", net, "-e", f"MYSQL_ROOT_PASSWORD={secrets.token_hex(16)}",
+                   "-e", "MYSQL_DATABASE=app", "-e", "MYSQL_USER=app", "-e", f"MYSQL_PASSWORD={pw}",
+                   "docker.io/percona/percona-server:8.4.11-11.1", capture=True)
+                dbs[d["name"]] = {"engine": "mysql", "host": name, "port": "3306", "user": "app", "password": pw, "dbname": "app",
+                                  "uri": f"mysql://app:{pw}@{name}:3306/app"}
+                continue
+            if d["engine"] != "postgres":
+                sys.exit(f"database {d['name']}: only postgres and mysql are run here")
             made.append(name)
             # TLS with the image's snake-oil certificate, as CloudNativePG serves TLS with its own.
             sh("docker", "run", "-d", "--name", name, "--network", net, "-e", "POSTGRES_USER=app", "-e", f"POSTGRES_PASSWORD={pw}",
                "-e", "POSTGRES_DB=app", "postgres:17", "-c", "ssl=on",
                "-c", "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem", "-c", "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key",
                capture=True)
-            dbs[d["name"]] = {"host": name, "port": "5432", "user": "app", "password": pw, "dbname": "app",
+            dbs[d["name"]] = {"engine": "postgres", "host": name, "port": "5432", "user": "app", "password": pw, "dbname": "app",
                               "uri": f"postgresql://app:{pw}@{name}:5432/app"}
-        for name in dbs:
-            for _ in range(60):
-                if sh("docker", "exec", f"jt-{tid}-{name}", "pg_isready", "-U", "app", "-d", "app", "-h", "127.0.0.1", check=False, capture=True).returncode == 0:
+        for name, d in dbs.items():
+            ready = (["pg_isready", "-U", "app", "-d", "app", "-h", "127.0.0.1"] if d["engine"] == "postgres"
+                     else ["mysql", "-uapp", f"-p{d['password']}", "-h127.0.0.1", "-e", "select 1", "app"])
+            for _ in range(120):
+                if sh("docker", "exec", f"jt-{tid}-{name}", *ready, check=False, capture=True).returncode == 0:
                     break
                 time.sleep(1)
             else:
                 sys.exit(f"database {name} did not start")
 
+        answers = {}
+        for q in m.get("inputs", []):
+            v = given.get(q["name"]) or ("admin@example.com" if q.get("type") == "email" else "https://example.com" if q.get("type") == "url" else "Example") \
+                if q.get("required") else given.get(q["name"], q.get("default", ""))
+            if v:
+                answers[q["name"]] = (v, q)
         made_secrets = {}
         failed = False
         for s in m["services"]:
@@ -103,6 +122,11 @@ def main():
                 d = dbs[s["database"]]
                 env["DATABASE_URL"] = d["uri"]
                 env.update({"PGHOST": d["host"], "PGPORT": d["port"], "PGUSER": d["user"], "PGPASSWORD": d["password"], "PGDATABASE": d["dbname"]})
+            for a in s.get("attach", []):
+                d = dbs[a]
+                if d["engine"] == "mysql":
+                    env["MYSQL_URL"] = d["uri"]
+                    env.update({"MYSQL_HOST": d["host"], "MYSQL_PORT": d["port"], "MYSQL_USER": d["user"], "MYSQL_PASSWORD": d["password"], "MYSQL_DATABASE": d["dbname"]})
             if s["kind"] == "web":
                 env["JETWAY_PUBLIC_URL"] = f"http://localhost:{HOST_PORT}"
             # Secrets come from the service's Secret (envFrom), so a variable can be made from them too.
@@ -115,6 +139,9 @@ def main():
                 own[k] = made_secrets[k]
             visible = {k: v for k, v in own.items() if s["secrets"][k].get("visible")}
             hidden = {k: v for k, v in own.items() if k not in visible}
+            for k, (v, q) in answers.items():
+                if not q.get("services") or s["name"] in q["services"]:
+                    (hidden if q.get("secret") else visible)[k] = v
             plain = dict(s.get("variables", {}), **visible)
             scope = dict(hidden, **env)
             for k in sorted(plain):
@@ -174,10 +201,11 @@ def main():
                 shown = {k: v for k, v in own.items() if specs[k].get("visible") or specs[k].get("show_once")}
                 if shown:
                     print("     " + ", ".join(f"{k}={v}" for k, v in shown.items()))
-                for db in dbs:
-                    n = sh("docker", "exec", f"jt-{tid}-{db}", "psql", "-U", "app", "-d", "app", "-tAc",
-                           "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')",
-                           check=False, capture=True).stdout.strip()
+                for db, d in dbs.items():
+                    q = "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema','mysql','performance_schema','sys')"
+                    cmd = (["psql", "-U", "app", "-d", "app", "-tAc", q] if d["engine"] == "postgres"
+                           else ["mysql", "-uapp", f"-p{d['password']}", "-h127.0.0.1", "-N", "-e", q, "app"])
+                    n = sh("docker", "exec", f"jt-{tid}-{db}", *cmd, check=False, capture=True).stdout.strip()
                     print(f"     database {db}: {n} tables")
             else:
                 failed = True

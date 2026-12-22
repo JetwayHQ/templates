@@ -1,5 +1,6 @@
 {
   "id": "fastapi-postgres",
+  "retired": true,
   "name": "FastAPI and Postgres",
   "description": "An async FastAPI notes API on Postgres with psycopg 3, with SQL migrations run before each deploy.",
   "language": "Python",

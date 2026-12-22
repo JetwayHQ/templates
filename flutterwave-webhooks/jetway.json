@@ -1,5 +1,6 @@
 {
   "id": "flutterwave-webhooks",
+  "retired": true,
   "name": "Flutterwave webhooks",
   "description": "A Node.js (TypeScript) API on Postgres that starts Flutterwave payments, verifies them, and handles idempotent charge.completed webhooks.",
   "language": "Node.js",

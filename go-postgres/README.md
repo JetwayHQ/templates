@@ -1,6 +1,6 @@
 # Go and Postgres
 
-[![Deploy on Jetway](https://docs.jetway.cloud/button.svg)](https://app.jetway.cloud/new/?template=go-postgres)
+> **Retired.** Jetway no longer offers this template. It stays here so that services already made from it keep building.
 
 A JSON notes API on Go's `net/http` and pgx, built from a multi-stage Dockerfile into a small Alpine image that runs as a non-root user. The SQL migrations are embedded in the binary and applied by `server migrate` before each deploy.
 

@@ -1,5 +1,6 @@
 {
   "id": "nextjs-postgres",
+  "retired": true,
   "name": "Next.js and Postgres",
   "description": "A Next.js App Router notes app on Postgres, with SQL migrations run before each deploy.",
   "language": "Node.js",

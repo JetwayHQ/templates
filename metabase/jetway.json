@@ -1,0 +1,45 @@
+{
+  "id": "metabase",
+  "kind": "app",
+  "name": "Metabase",
+  "category": "Analytics",
+  "website": "https://www.metabase.com",
+  "description": "Charts and dashboards on your own databases, made by clicking instead of writing SQL. Share them with your team or embed them in your app.",
+  "notes": "Open the app and finish its setup: your admin account, then the database to explore (your app's database: its address and password are in that service's variables). Until you do, the app's address asks for the setup lock's user and password, shown on this screen, so no one else can claim it. Then remove the setup lock in the service's settings. Metabase's own settings, questions and dashboards are kept in the Postgres database, which is backed up.",
+  "databases": [
+    {
+      "name": "db",
+      "engine": "postgres"
+    }
+  ],
+  "services": [
+    {
+      "name": "metabase",
+      "kind": "web",
+      "image": "metabase/metabase:v0.66.2.3",
+      "size": "shared-1x-2gb",
+      "port": 3000,
+      "health_path": "/api/health",
+      "database": "db",
+      "setup_lock": true,
+      "pre_deploy_command": "java $JAVA_OPTS -jar /app/metabase.jar migrate up",
+      "variables": {
+        "MB_DB_TYPE": "postgres",
+        "MB_DB_CONNECTION_URI": "postgres://$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=require",
+        "MB_DB_USER": "$(PGUSER)",
+        "MB_DB_PASS": "$(PGPASSWORD)",
+        "MB_JETTY_PORT": "3000",
+        "MB_SITE_URL": "$(JETWAY_PUBLIC_URL)",
+        "JAVA_OPTS": "-Xmx1280m -XX:+UseSerialGC",
+        "MB_ANON_TRACKING_ENABLED": "false",
+        "MB_CHECK_FOR_UPDATES": "false"
+      },
+      "secrets": {
+        "MB_ENCRYPTION_SECRET_KEY": {
+          "generate": "hex",
+          "bytes": 32
+        }
+      }
+    }
+  ]
+}
