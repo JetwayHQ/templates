@@ -9,11 +9,11 @@ Website: https://umami.is
 **What Jetway creates**
 
 - Postgres database `db`
-- Web service `umami` running `ghcr.io/umami-software/umami:3.5.1` on the `shared-0.5x-512mb` size, port 3000, health check `/api/heartbeat`; it starts behind a setup lock until you finish its setup
+- Web service `umami` running `ghcr.io/umami-software/umami:3.5.1` on the `shared-0.5x-512mb` size, port 3000, health check `/api/heartbeat`
 
 **After it is created**
 
-Open the app and sign in as admin with the password umami, then change it at once under Settings, Profile. Until you remove the setup lock, the app's address asks first for the setup lock's user and password, shown on this screen, so no one else can use that default password. Once yours is changed, remove the setup lock in the service's settings: the tracking script on your sites only works then. Add a website in Settings and paste its tracking code into your site. Visits are kept in the Postgres database, which is backed up.
+Sign in as admin with the password in the service's variables, UMAMI_ADMIN_PASSWORD (Umami's default password, umami, is replaced before it first starts), then change it under Settings, Profile, and delete that variable. Add a website in Settings and paste its tracking code into your site. Visits are kept in the Postgres database, which is backed up.
 
 **Updating**
 

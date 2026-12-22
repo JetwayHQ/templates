@@ -17,7 +17,7 @@ Website: https://www.odoo.com
 
 **After it is created**
 
-Sign in with the admin email you gave and the password in the service's variables, ODOO_ADMIN_PASSWORD, then change it under your profile and delete that variable. Install the apps you need from the Apps menu. Everything, uploaded files included, is kept in the Postgres database, which is backed up. Odoo Enterprise apps and Odoo's own hosting are not part of the Community edition.
+Sign in with the admin email you gave and the password in the service's variables, ODOO_ADMIN_PASSWORD, then change it under your profile and delete that variable. Install the apps you need from the Apps menu. Everything, uploaded files included, is kept in the Postgres database, which is backed up. To update, move only to a newer image of the same version (19.0-…): back the database up, set the variable ODOO_UPDATE_MODULES to all, deploy, then delete the variable. Moving to a new major version (19 to 20) is not possible in the Community edition. Odoo Enterprise apps are not part of it.
 
 **Updating**
 

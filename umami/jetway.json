@@ -5,7 +5,7 @@
   "category": "Analytics",
   "website": "https://umami.is",
   "description": "Website analytics without cookies or a consent banner: visitors, pages, sources, countries and events, on your own server instead of Google's.",
-  "notes": "Open the app and sign in as admin with the password umami, then change it at once under Settings, Profile. Until you remove the setup lock, the app's address asks first for the setup lock's user and password, shown on this screen, so no one else can use that default password. Once yours is changed, remove the setup lock in the service's settings: the tracking script on your sites only works then. Add a website in Settings and paste its tracking code into your site. Visits are kept in the Postgres database, which is backed up.",
+  "notes": "Sign in as admin with the password in the service's variables, UMAMI_ADMIN_PASSWORD (Umami's default password, umami, is replaced before it first starts), then change it under Settings, Profile, and delete that variable. Add a website in Settings and paste its tracking code into your site. Visits are kept in the Postgres database, which is backed up.",
   "databases": [
     {
       "name": "db",
@@ -21,7 +21,7 @@
       "port": 3000,
       "health_path": "/api/heartbeat",
       "database": "db",
-      "setup_lock": true,
+      "pre_deploy_command": "export PATH=\"$PWD/node_modules/.bin:$PATH\" && node scripts/check-db.js && node -e 'const fs = require(\"fs\"); const pg = require(\"./node_modules/.pnpm/\" + fs.readdirSync(\"node_modules/.pnpm\").filter((d) => /^pg@/.test(d)).sort().pop() + \"/node_modules/pg\"); const c = new pg.Client({ connectionString: process.env.DATABASE_URL }); c.connect().then(() => c.query(\"UPDATE \\\"user\\\" SET password = $1 WHERE username = $2 AND password = $3\", [process.env.UMAMI_ADMIN_HASH, \"admin\", \"$2b$10$BUli0c.muyCW1ErNJc3jL.vFRFtFJWrT8/GcR4A.sUdCznaXiqFXa\"])).then((r) => { console.log(r.rowCount ? \"admin password set\" : \"admin password already changed\"); return c.end(); }).catch((e) => { console.error(e.message); process.exit(1); });'",
       "variables": {
         "DISABLE_TELEMETRY": "1"
       },
@@ -29,6 +29,15 @@
         "APP_SECRET": {
           "generate": "hex",
           "bytes": 32
+        },
+        "UMAMI_ADMIN_PASSWORD": {
+          "generate": "hex",
+          "bytes": 16,
+          "visible": true
+        },
+        "UMAMI_ADMIN_HASH": {
+          "generate": "bcrypt",
+          "of": "UMAMI_ADMIN_PASSWORD"
         }
       }
     }

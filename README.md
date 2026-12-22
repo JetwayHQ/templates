@@ -14,7 +14,7 @@ Apps you can deploy on Jetway in one click. Each directory is one template, desc
 An app is listed only when it is usable for real, not just running:
 
 - **Its data survives.** It is kept in a Jetway database, which is backed up. Nothing an app needs is kept on the service's own files, which are lost on a restart. Apps that need a disk wait until service disks are backed up.
-- **No one else can claim it.** Its admin account is made when it is created (Odoo), or its address sits behind a setup lock, HTTP basic auth with a password shown once, until its owner has finished the app's own setup (Uptime Kuma, Metabase, Umami).
+- **No one else can claim it.** Its admin account is made when it is created (Odoo, Umami), or its address sits behind a setup lock, HTTP basic auth with a password shown once, until its owner has finished the app's own setup (Uptime Kuma, Metabase).
 - **It keeps working when no one is looking.** An app whose work is not answering requests, such as a monitor, never sleeps (`always_on`).
 - **It says what it needs.** The catalogue shows the smallest plan whose sizes fit it, before anyone clicks.
 
